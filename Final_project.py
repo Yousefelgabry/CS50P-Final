@@ -1,0 +1,100 @@
+import kagglehub
+from huggingface_hub import snapshot_download
+import tkinter as tk
+from tkinter import filedialog
+import pyfiglet
+import re
+import sys
+
+def ask_user_for_option():
+    while True:
+        try:
+            user_options = ["MAIN"]
+            options ="H = hugging Face     K = kaggle     Q = exit     C = change download directory"
+            print(options)
+            print("type 'main' at anytime to go back to main menu")
+            for char in options:
+                if char.isupper():
+                    user_options += char
+                else:
+                    continue
+            user_input = input("Choose an option: ").strip()
+            user_input = user_input.upper()
+            if user_input in user_options:
+                return user_input
+            else: raise ValueError
+        except ValueError:
+            print("invalid input")
+
+def get_path():
+    root = tk.Tk()
+    root.withdraw()
+    path = filedialog.askdirectory(title="Select Download Folder")
+    return path
+
+def validate(link, pattern):
+    if re.fullmatch(pattern, link):
+        return True
+    else: return False
+
+def download_from_kaggle(download_path):
+    while True:
+        try:
+            link_full = input("dataset link: ")   #https://www.kaggle.com/datasets/boruikang/santa-2026-leaderboard-and-baseline-intel
+            if validate(link_full, r"https?://(?:www\.)?kaggle\.com/datasets/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+"):
+                link = link_full.removeprefix("https://www.kaggle.com/datasets/")        #boruikang/santa-2026-leaderboard-and-baseline-intel                     
+                author_name, dataset_name = link.split("/")
+                path = kagglehub.dataset_download(link, output_dir=download_path +"/" + dataset_name, force_download=False)
+                print("Downloaded to: ", path)
+                break
+            elif link_full == "main":
+                break
+            else: raise ValueError
+        except ValueError:
+            print("Wrong link make sure the link format is    https://www.kaggle.com/datasets/author/datasetName")
+        except FileExistsError:
+            print("File Exists")
+
+def download_from_huggingface(download_path):
+    while True:
+        try:
+            link = input("Data link: ") #https://huggingface.co/datasets/agangal/baseball-12-nocaptions
+            if validate(link, r"https?://(?:www\.)?huggingface\.co/datasets/[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+"):
+                repository = link.removeprefix("https://huggingface.co/datasets/")    #agangal/baseball-12-nocaptions 
+                author_name, dataset_name = repository.split("/")
+                path = snapshot_download(repo_id=repository,repo_type="dataset",local_dir=download_path+"/" +dataset_name)
+                print("")
+                print("Downloaded to: ", path)
+                break
+            elif link == "main":
+                break
+            else: raise ValueError
+        except ValueError:
+            print("Wrong link make sure the link format is    https://huggingface.co/datasets/authorName/datasetName")
+
+def shutdown():
+    text = pyfiglet.Figlet(font='slant')
+    print(text.renderText('Good Bye!'))
+    sys.exit()
+
+def main():
+    while True:
+        download_path = get_path()
+        while True:
+            user_answer = ask_user_for_option()
+            match user_answer:
+                case ("H"):
+                    download_from_huggingface(download_path)
+                case("K"):
+                    download_from_kaggle(download_path)
+                case("Q"): 
+                    shutdown()
+                case("MAIN"):
+                    print("")
+                    print("you are already in the main menu")
+                    print("")
+                case("C"):
+                    break
+
+if __name__ == "__main__":
+    main()
