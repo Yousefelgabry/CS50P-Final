@@ -5,20 +5,24 @@ from tkinter import filedialog
 import pyfiglet
 import re
 import sys
+from pathlib import Path
+import json
+import datetime
+import logging
+
 
 def ask_user_for_option():
     while True:
         try:
             user_options = ["MAIN"]
             options ="H = hugging Face     K = kaggle     Q = exit     C = change download directory"
-            print(options)
-            print("type 'main' at anytime to go back to main menu")
+            print(options + "\ntype 'main' at anytime to go back to main menu")
             for char in options:
                 if char.isupper():
                     user_options += char
                 else:
                     continue
-            user_input = input("Choose an option: ").strip()
+            user_input = input("\nChoose an option: ").strip()
             user_input = user_input.upper()
             if user_input in user_options:
                 return user_input
@@ -26,18 +30,30 @@ def ask_user_for_option():
         except ValueError:
             print("invalid input")
 
+
 def get_path():
+    CONFIG_FILE = Path(__file__).parent / "config.json"
     root = tk.Tk()
     root.withdraw()
     path = filedialog.askdirectory(title="Select Download Folder")
+
+    with open(CONFIG_FILE, "w") as file:
+        json.dump({"directory": path}, file)
+    print(f"Downloading path is {path}\n")
     return path
+
 
 def validate(link, pattern):
     if re.fullmatch(pattern, link):
         return True
     else: return False
 
+
 def download_from_kaggle(download_path):
+    try:
+        kagglehub.login()
+    except ValueError:
+        pass
     while True:
         try:
             link_full = input("dataset link: ")   #https://www.kaggle.com/datasets/boruikang/santa-2026-leaderboard-and-baseline-intel
@@ -45,6 +61,7 @@ def download_from_kaggle(download_path):
                 link = link_full.removeprefix("https://www.kaggle.com/datasets/")        #boruikang/santa-2026-leaderboard-and-baseline-intel                     
                 author_name, dataset_name = link.split("/")
                 path = kagglehub.dataset_download(link, output_dir=download_path +"/" + dataset_name, force_download=False)
+                logging.info(f"downloaded {link} | to {download_path}/ {dataset_name}")
                 print("Downloaded to: ", path)
                 break
             elif link_full == "main":
@@ -55,6 +72,9 @@ def download_from_kaggle(download_path):
         except FileExistsError:
             print("File Exists")
 
+def current_time():
+    time = datetime.datetime.now
+    return time
 def download_from_huggingface(download_path):
     while True:
         try:
@@ -63,8 +83,8 @@ def download_from_huggingface(download_path):
                 repository = link.removeprefix("https://huggingface.co/datasets/")    #agangal/baseball-12-nocaptions 
                 author_name, dataset_name = repository.split("/")
                 path = snapshot_download(repo_id=repository,repo_type="dataset",local_dir=download_path+"/" +dataset_name)
-                print("")
-                print("Downloaded to: ", path)
+                logging.info(f"downloaded {repository} | to {download_path}/ {dataset_name}")
+                print("\nDownloaded to: ", path)
                 break
             elif link == "main":
                 break
@@ -72,14 +92,27 @@ def download_from_huggingface(download_path):
         except ValueError:
             print("Wrong link make sure the link format is    https://huggingface.co/datasets/authorName/datasetName")
 
+
 def shutdown():
     text = pyfiglet.Figlet(font='slant')
     print(text.renderText('Good Bye!'))
     sys.exit()
 
+
 def main():
+    CONFIG_FILE = Path(__file__).parent / "config.json"
+    logging.basicConfig(
+    filename=Path(__file__).parent / "app.log",
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
     while True:
-        download_path = get_path()
+        try:
+            with open(CONFIG_FILE, "r") as file:
+                download_path = json.load(file)["directory"]
+                print(f"Downloading path is {download_path}\n")
+        except (FileNotFoundError, json.JSONDecodeError, KeyError):
+            download_path = get_path()
         while True:
             user_answer = ask_user_for_option()
             match user_answer:
@@ -89,12 +122,11 @@ def main():
                     download_from_kaggle(download_path)
                 case("Q"): 
                     shutdown()
-                case("MAIN"):
-                    print("")
-                    print("you are already in the main menu")
-                    print("")
+                case("MAIN"): 
+                    print("\nyou are already in the main menu\n")
                 case("C"):
-                    break
+                    get_path()
+
 
 if __name__ == "__main__":
     main()
