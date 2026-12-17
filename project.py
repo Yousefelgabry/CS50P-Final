@@ -9,12 +9,13 @@ from pathlib import Path
 import json
 import datetime
 import logging
+import os
 
 def ask_user_for_option():
     while True:
         try:
             user_options = ["MAIN"]
-            options ="H = hugging Face     K = kaggle     Q = exit     C = change download directory"
+            options ="H = hugging face     K = kaggle     Q = exit     C = change download directory"
             print(options + "\ntype 'main' at anytime to go back to main menu")
             for char in options:
                 if char.isupper():
@@ -29,7 +30,8 @@ def ask_user_for_option():
         except ValueError:
             print("invalid input")
 
-
+def clear_term():
+    os.system('cls' if os.name == 'nt' else 'clear')
 def get_path():
     CONFIG_FILE = Path(__file__).parent / "config.json"
     root = tk.Tk()
@@ -62,6 +64,7 @@ def download_from_kaggle(download_path):
                 path = kagglehub.dataset_download(link, output_dir=download_path +"/" + dataset_name, force_download=False)
                 logging.info(f"downloaded {link} | to {download_path}/ {dataset_name}")
                 print("Downloaded to: ", path)
+                clear_term()
                 break
             elif link_full == "main":
                 break
@@ -74,6 +77,7 @@ def download_from_kaggle(download_path):
 def current_time():
     time = datetime.datetime.now
     return time
+
 def download_from_huggingface(download_path):
     while True:
         try:
@@ -84,6 +88,7 @@ def download_from_huggingface(download_path):
                 path = snapshot_download(repo_id=repository,repo_type="dataset",local_dir=download_path+"/" +dataset_name)
                 logging.info(f"downloaded {repository} | to {download_path}/ {dataset_name}")
                 print("\nDownloaded to: ", path,"\n")
+                clear_term()
                 break
             elif link == "main":
                 break
