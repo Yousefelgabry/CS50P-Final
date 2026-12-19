@@ -1,3 +1,11 @@
 kagglehub
 huggingface_hub
 pyfiglet
+tkinter
+re
+sys
+pathlip
+json
+datetime
+logging
+os
